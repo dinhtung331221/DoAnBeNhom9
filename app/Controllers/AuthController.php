@@ -9,33 +9,43 @@ use App\Core\View;
 
 class AuthController
 {
+    const CUSTOMER_USERNAME_PATTERN = '(?=.*[ÀÁẢÃẠĂẰẮẲẴẶÂẦẤẨẪẬĐÈÉẺẼẸÊỀẾỂỄỆÌÍỈĨỊÒÓỎÕỌÔỒỐỔỖỘƠỜỚỞỠỢÙÚỦŨỤƯỪỨỬỮỰỲÝỶỸỴàáảãạăằắẳẵặâầấẩẫậđèéẻẽẹêềếểễệìíỉĩịòóỏõọôồốổỗộơờớởỡợùúủũụưừứửữựỳýỷỹỵ])[A-Za-zÀÁẢÃẠĂẰẮẲẴẶÂẦẤẨẪẬĐÈÉẺẼẸÊỀẾỂỄỆÌÍỈĨỊÒÓỎÕỌÔỒỐỔỖỘƠỜỚỞỠỢÙÚỦŨỤƯỪỨỬỮỰỲÝỶỸỴàáảãạăằắẳẵặâầấẩẫậđèéẻẽẹêềếểễệìíỉĩịòóỏõọôồốổỗộơờớởỡợùúủũụưừứửữựỳýỷỹỵ]{4,50}';
+
     public function loginForm()
     {
         if (Auth::check()) {
             $this->redirect($this->destinationForRole(Auth::user()['role']));
         }
-        View::render('auth/login', array('title' => 'Đăng nhập'), 'layouts/auth');
+        $returnToCart = ($_GET['continue'] ?? '') === 'cart';
+        $reviewId = filter_var($_GET['review'] ?? null, FILTER_VALIDATE_INT, array('options' => array('min_range' => 1)));
+        View::render('auth/login', array('title' => 'Đăng nhập', 'returnToCart' => $returnToCart, 'reviewId' => $reviewId), 'layouts/auth');
     }
 
     public function login(Request $request)
     {
+        $returnToCart = $request->input('continue') === 'cart';
+        $reviewId = filter_var($request->input('review'), FILTER_VALIDATE_INT, array('options' => array('min_range' => 1)));
+        $loginPath = $reviewId ? 'login?review=' . $reviewId : ($returnToCart ? 'login?continue=cart' : 'login');
         if (!$request->validateCsrf()) {
             flash('error', 'Phiên làm việc không hợp lệ. Vui lòng thử lại.');
-            $this->redirect('login');
+            $this->redirect($loginPath);
         }
         $username = trim((string) $request->input('username', ''));
         $password = (string) $request->input('password', '');
         if (!Auth::attempt($username, $password)) {
             flash('error', 'Tên đăng nhập hoặc mật khẩu không đúng.');
-            $this->redirect('login');
+            $this->redirect($loginPath);
         }
         $role = Auth::user()['role'];
-        $this->redirect($this->destinationForRole($role));
+        if ($role === 'customer' && $reviewId && isset($_SESSION['customer_invoices'][$reviewId])) {
+            $this->redirect('invoice?id=' . $reviewId . '#payment-feedback');
+        }
+        $this->redirect($returnToCart && $role === 'customer' && isset($_SESSION['table_context']) ? 'cart' : $this->destinationForRole($role));
     }
 
     public function registerForm()
     {
-        View::render('auth/register', array('title' => 'Tạo tài khoản'), 'layouts/auth');
+        View::render('auth/register', array('title' => 'Tạo tài khoản', 'usernamePattern' => self::CUSTOMER_USERNAME_PATTERN), 'layouts/auth');
     }
 
     public function register(Request $request)
@@ -44,14 +54,18 @@ class AuthController
             flash('error', 'Phiên làm việc không hợp lệ.');
             $this->redirect('register');
         }
-        $username = trim((string) $request->input('username', ''));
+        $username = $request->input('username', '');
         $name = trim((string) $request->input('name', ''));
         $email = trim((string) $request->input('email', ''));
         $password = (string) $request->input('password', '');
         $confirmation = (string) $request->input('password_confirmation', '');
 
-        if (!preg_match('/^[a-zA-Z0-9_.]{4,50}$/', $username) || mb_strlen($name, 'UTF-8') < 2) {
-            flash('error', 'Vui lòng nhập đầy đủ họ tên và tên đăng nhập hợp lệ.');
+        if (!is_string($username) || !preg_match('/\A' . self::CUSTOMER_USERNAME_PATTERN . '\z/u', $username)) {
+            flash('error', 'Tên đăng nhập phải từ 4 đến 50 chữ cái, có dấu tiếng Việt hoặc chữ đ. Không dùng số, khoảng trắng hay ký tự đặc biệt.');
+            $this->redirect('register');
+        }
+        if (mb_strlen($name, 'UTF-8') < 2 || mb_strlen($name, 'UTF-8') > 150) {
+            flash('error', 'Họ và tên phải từ 2 đến 150 ký tự.');
             $this->redirect('register');
         }
         if ($email !== '' && !filter_var($email, FILTER_VALIDATE_EMAIL)) {

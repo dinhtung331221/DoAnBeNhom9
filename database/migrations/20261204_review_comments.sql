@@ -1,0 +1,2 @@
+ALTER TABLE danh_gia_hoa_don
+    ADD COLUMN IF NOT EXISTS nhan_xet VARCHAR(500) DEFAULT NULL AFTER so_sao;

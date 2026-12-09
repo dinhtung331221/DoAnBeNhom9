@@ -8,11 +8,13 @@
     <title><?= e(isset($title) ? $title : '') ?> | TableTap</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,600&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="<?= versioned_asset('assets/css/app.css') ?>">
+    <?php if (isset($invoice)): ?><link rel="stylesheet" href="<?= versioned_asset('assets/css/dine.css') ?>"><?php endif; ?>
 </head>
 <body class="app-shell">
 <aside class="sidebar" id="sidebar">
+    <button class="icon-button mobile-menu sidebar-close" data-sidebar-close aria-label="Đóng menu"><i data-lucide="x"></i></button>
     <?php $homePath = Auth::hasRole('cashier') ? 'cashier' : (Auth::hasRole('kitchen') ? 'kitchen' : 'dashboard'); ?>
     <a class="brand" href="<?= url($homePath) ?>"><span class="brand-mark">T</span><span>TableTap</span></a>
     <nav class="sidebar-nav" aria-label="Điều hướng chính">
@@ -21,6 +23,9 @@
             <div class="nav-heading">Vận hành menu</div>
             <a class="nav-link" href="<?= url('admin/categories') ?>"><i data-lucide="tags"></i><span>Danh mục</span></a>
             <a class="nav-link" href="<?= url('admin/products') ?>"><i data-lucide="coffee"></i><span>Sản phẩm</span></a>
+            <?php if (Auth::hasRole('admin')): ?>
+                <a class="nav-link" href="<?= e(url('admin/promotions')) ?>"><i data-lucide="ticket-percent"></i><span>Mã giảm giá</span></a>
+            <?php endif; ?>
             <div class="nav-heading">Không gian</div>
             <a class="nav-link" href="<?= url('admin/tables') ?>"><i data-lucide="armchair"></i><span>Bàn phục vụ</span></a>
             <a class="nav-link" href="<?= url('admin/qr') ?>"><i data-lucide="qr-code"></i><span>Mã QR</span></a>
@@ -30,6 +35,10 @@
         <?php endif; ?>
         <?php if (Auth::hasRole(array('admin', 'manager', 'cashier'))): ?>
             <a class="nav-link" href="<?= url('cashier') ?>"><i data-lucide="badge-dollar-sign"></i><span>Thu ngân</span></a>
+            <a class="nav-link" href="<?= e(url('cashier/shifts')) ?>"><i data-lucide="clipboard-list"></i><span>Chốt ca</span></a>
+        <?php endif; ?>
+        <?php if (Auth::hasRole('admin')): ?>
+            <a class="nav-link" href="<?= e(url('admin/reports')) ?>"><i data-lucide="chart-no-axes-combined"></i><span>Báo cáo</span></a>
         <?php endif; ?>
     </nav>
     <div class="sidebar-user">
@@ -57,7 +66,7 @@
 <div class="modal-backdrop" id="modalBackdrop" hidden></div>
 <script>window.APP_URL = <?= json_encode(app_config('url')) ?>;</script>
 <script src="<?= asset('assets/vendor/lucide.min.js') ?>"></script>
+<script src="<?= asset('assets/vendor/qrcode.min.js') ?>"></script>
 <script src="<?= versioned_asset('assets/js/app.js') ?>"></script>
 </body>
 </html>
-

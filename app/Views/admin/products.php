@@ -19,8 +19,20 @@
     <input type="hidden" name="id">
     <div class="form-grid"><label class="field"><span>Tên sản phẩm *</span><input name="ten_san_pham" required maxlength="150"></label><label class="field"><span>Danh mục *</span><select name="danh_muc_id" required><option value="">Chọn danh mục</option><?php foreach ($categories as $category): ?><option value="<?= (int) $category['id'] ?>"><?= e($category['ten_danh_muc']) ?></option><?php endforeach; ?></select></label></div>
     <label class="field"><span>Mô tả</span><textarea name="mo_ta" rows="3" maxlength="1000"></textarea></label>
-    <div class="form-grid"><label class="field"><span>Giá cơ bản *</span><div class="input-suffix"><input name="gia_ban_chinh" type="number" required min="0" step="1000"><span>đ</span></div></label><label class="field"><span>Hình ảnh (JPG, PNG, WEBP)</span><input name="hinh_anh" type="file" accept="image/jpeg,image/png,image/webp"></label></div>
-    <fieldset class="price-fieldset"><legend>Giá theo size</legend><div class="size-price-grid"><?php foreach ($sizes as $size): ?><label class="field"><span>Size <?= e($size['ten_size']) ?></span><div class="input-suffix"><input name="sizes[<?= (int) $size['id'] ?>]" type="number" required min="1" step="1000"><span>đ</span></div></label><?php endforeach; ?></div></fieldset>
+    <div class="form-grid"><label class="field"><span>Giá cơ bản *</span><div class="input-suffix"><input name="gia_ban_chinh" type="number" required min="0" max="<?= \App\Core\Validator::MAX_DONG ?>" step="1"><span>đ</span></div></label><label class="field"><span>Hình ảnh (JPG, PNG, WEBP)</span><input name="hinh_anh" type="file" accept="image/jpeg,image/png,image/webp"></label></div>
+    <fieldset class="price-fieldset"><legend>Giá theo size</legend><p class="block-muted">Nhập giá cho ít nhất một size. Để trống size không bán.</p><div class="size-price-grid"><?php foreach ($sizes as $size): ?><label class="field"><span>Size <?= e($size['ten_size']) ?></span><div class="input-suffix"><input name="sizes[<?= (int) $size['id'] ?>]" type="number" min="1" max="<?= \App\Core\Validator::MAX_DONG ?>" step="1"><span>đ</span></div></label><?php endforeach; ?></div></fieldset>
+    <?php if ($canSetCost): ?>
+        <fieldset class="price-fieldset"><legend>Giá vốn mỗi phần</legend>
+            <p class="block-muted">Nhập giá vốn theo size. Để trống nếu chưa biết, nhập 0 nếu món thực sự có giá vốn bằng 0.</p>
+            <div class="size-price-grid">
+                <?php foreach ($sizes as $size): ?>
+                    <label class="field"><span>Giá vốn size <?= e($size['ten_size']) ?></span>
+                        <div class="input-suffix"><input name="costs[<?= (int) $size['id'] ?>]" type="number" min="0" max="999999999999" step="1"><span>đ</span></div>
+                    </label>
+                <?php endforeach; ?>
+            </div>
+        </fieldset>
+    <?php endif; ?>
     <label class="switch-row"><span><strong>Đang bán</strong><small>Hiển thị sản phẩm trên menu khách hàng.</small></span><input type="checkbox" name="trang_thai" value="1" checked></label>
     <div class="modal-actions"><button type="button" class="button button-secondary" data-close-modal>Hủy</button><button class="button button-primary" type="submit">Lưu sản phẩm</button></div>
 </form></dialog>

@@ -5,7 +5,7 @@
         <input type="hidden" name="_csrf" value="<?= e(csrf_token()) ?>">
         <label class="field"><span>Họ và tên</span><input name="name" required maxlength="150" autocomplete="name" placeholder="Nguyễn Minh Anh"></label>
         <div class="form-grid">
-            <label class="field"><span>Tên đăng nhập</span><input name="username" required minlength="4" maxlength="50" autocomplete="username" placeholder="minhanh"></label>
+            <label class="field"><span>Tên đăng nhập</span><input name="username" required minlength="4" maxlength="50" autocomplete="username" pattern="<?= e($usernamePattern) ?>" aria-describedby="usernameRules" placeholder="MinhÁnh"><small id="usernameRules">4–50 chữ cái, có dấu tiếng Việt hoặc chữ đ. Không dùng số, khoảng trắng hay ký tự đặc biệt.</small></label>
             <label class="field"><span>Email</span><input type="email" name="email" autocomplete="email" placeholder="anh@example.com"></label>
         </div>
         <div class="form-grid">
@@ -16,4 +16,3 @@
     </form>
     <p class="auth-switch">Đã có tài khoản? <a href="<?= url('login') ?>">Đăng nhập</a></p>
 </section>
-

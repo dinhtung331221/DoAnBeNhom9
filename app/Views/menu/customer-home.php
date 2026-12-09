@@ -12,6 +12,10 @@
         <h1>Quét một lần,<br><em>thưởng thức ngay.</em></h1>
         <p class="landing-lead">Mở menu của bàn, chọn món yêu thích và gửi thẳng đến bếp. Không cần chờ nhân viên, không lo gọi nhầm bàn.</p>
         <div class="landing-actions">
+            <?php if (!empty($table)): ?>
+                <a class="button button-secondary" href="<?= e(url('menu?token=' . rawurlencode($_SESSION['table_context']['token']))) ?>">Về thực đơn bàn</a>
+            <?php endif; ?>
+            <a class="button button-secondary" href="<?= e(url('table-payment')) ?>">Hóa đơn của tôi</a>
             <label class="button button-primary upload-qr-button" for="qrUploadInput"><i data-lucide="image-up"></i><span>Tải ảnh QR lên</span><input id="qrUploadInput" type="file" accept="image/*" hidden></label>
             <button class="button button-secondary" type="button" data-show-qr-help><i data-lucide="help-circle"></i>Cách sử dụng</button>
         </div>

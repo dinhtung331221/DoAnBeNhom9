@@ -32,17 +32,15 @@ class QrService
     public function generate($tableId, $expiresAt = null)
     {
         $pdo = Database::connection();
-        $statement = $pdo->prepare("SELECT id, ma_ban FROM ban_an WHERE id = :id AND trang_thai <> 'maintenance'");
-        $statement->execute(array('id' => $tableId));
-        $table = $statement->fetch();
-        if (!$table) {
-            throw new RuntimeException('Bàn không tồn tại hoặc đang ngừng sử dụng.');
-        }
-
         $token = bin2hex(random_bytes(32));
         $menuUrl = url('menu?token=' . rawurlencode($token));
         $pdo->beginTransaction();
         try {
+            $statement = $pdo->prepare("SELECT id FROM ban_an WHERE id = ? AND trang_thai <> 'maintenance' FOR UPDATE");
+            $statement->execute(array($tableId));
+            if (!$statement->fetchColumn()) {
+                throw new RuntimeException('Bàn không tồn tại hoặc đang ngừng sử dụng.');
+            }
             $revoke = $pdo->prepare("UPDATE qr_ban SET trang_thai = 'revoked', ngay_thu_hoi = NOW() WHERE ban_id = :ban_id AND trang_thai = 'active'");
             $revoke->execute(array('ban_id' => $tableId));
             $insert = $pdo->prepare(
@@ -55,13 +53,14 @@ class QrService
                 'qr_image' => $menuUrl,
                 'ngay_het_han' => $expiresAt ?: date('Y-m-d H:i:s', strtotime('+1 year')),
             ));
+            $id = (int) $pdo->lastInsertId();
             $pdo->commit();
         } catch (\Exception $exception) {
             $pdo->rollBack();
             throw $exception;
         }
 
-        return array('id' => (int) $pdo->lastInsertId(), 'url' => $menuUrl, 'token' => $token);
+        return array('id' => $id, 'url' => $menuUrl, 'token' => $token);
     }
 
     public function revoke($id)
@@ -71,4 +70,3 @@ class QrService
         return $statement->rowCount() > 0;
     }
 }
-

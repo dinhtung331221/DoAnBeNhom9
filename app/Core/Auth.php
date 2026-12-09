@@ -36,7 +36,7 @@ class Auth
 
     public static function logout()
     {
-        unset($_SESSION['user']);
+        unset($_SESSION['user'], $_SESSION['customer_invoices'], $_SESSION['billing_session'], $_SESSION['table_context']);
         session_regenerate_id(true);
     }
 
@@ -59,4 +59,3 @@ class Auth
         }
     }
 }
-

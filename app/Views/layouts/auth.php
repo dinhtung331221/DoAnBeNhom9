@@ -6,8 +6,8 @@
     <title><?= e(isset($title) ? $title : '') ?> | TableTap</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,600&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="<?= asset('assets/css/app.css') ?>">
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="<?= versioned_asset('assets/css/app.css') ?>">
 </head>
 <body class="auth-page">
     <div class="auth-visual" aria-hidden="true"><div class="auth-quote"><span>QR TABLE ORDERING</span><strong>Phục vụ liền mạch,<br>từ bàn đến bếp.</strong></div></div>

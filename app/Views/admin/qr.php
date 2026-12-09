@@ -17,4 +17,3 @@
     <label class="field"><span>Ngày hết hạn</span><input type="datetime-local" name="expires_at"><small>Để trống để dùng thời hạn mặc định 1 năm.</small></label>
     <div class="modal-actions"><button type="button" class="button button-secondary" data-close-modal>Hủy</button><button class="button button-primary" type="submit">Tạo mã QR</button></div>
 </form></dialog>
-<script src="<?= asset('assets/vendor/qrcode.min.js') ?>"></script>
