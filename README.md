@@ -47,11 +47,11 @@ Khi không cấu hình `APP_URL`, ứng dụng tự nhận thư mục và địa
 - Phân quyền backend cho Admin, Manager, Cashier, Kitchen, Waiter, Customer.
 - CRUD/ẩn danh mục, sản phẩm, size/giá; upload ảnh có kiểm tra MIME và dung lượng.
 - Quản lý bàn, khu vực, sức chứa, trạng thái và ngừng sử dụng.
-- Tạo/thu hồi QR theo từng bàn; token chỉ lưu dưới dạng SHA-256, có ngày hết hạn.
+- Tạo và xóa QR theo từng bàn. Khi tạo QR mới, mã cũ của bàn tự hết hiệu lực. Token dùng để xác thực lưu dưới dạng SHA-256 và có ngày hết hạn.
 - Menu responsive, chọn size, ghi chú, giỏ hàng, gửi món và gọi nhân viên/thanh toán.
 - Giá/tên món được lấy lại từ database và lưu snapshot trong transaction khi đặt món.
 - Màn hình bếp với luồng `pending -> preparing -> ready -> served` và lịch sử trạng thái.
-- Màn hình thu ngân riêng: hàng đợi bàn, chi tiết hóa đơn, áp mã khuyến mãi, thanh toán một phần hoặc toàn bộ và tự giải phóng bàn.
+- Màn hình thu ngân riêng: hàng đợi bàn, chi tiết hóa đơn, áp mã khuyến mãi và thanh toán một phần hoặc toàn bộ.
 - Schema sẵn cho phiên bàn, hóa đơn gộp/tách, nhiều lần thanh toán, khuyến mãi và thông báo.
 
 ## Kiểm thử nhanh
@@ -67,7 +67,7 @@ Chi tiết thiết kế và tiêu chí nghiệm thu nằm trong `docs/requiremen
 
 - **Tiền mặt.** Khách chọn **Đặt món và trả tiền mặt**, hóa đơn chờ thu hiện ngay trên điện thoại và tại quầy. Trên **Tổng quan**, nhân viên phục vụ bấm **Đã thu** sau khi nhận đủ tiền hoặc chọn **Hủy đơn** nếu khách đổi ý trước khi trả. Khi đã thu, doanh thu và hóa đơn cập nhật, đồng thời đơn xuất hiện trên màn hình Bếp.
 - **Chuyển khoản.** Khách mở VietQR từ giỏ. Admin hoặc quản lý bấm **Đã thu** trên **Tổng quan** khi nhận tiền. **Chưa thu** giữ hóa đơn ở trạng thái chờ.
-- Bàn về **Sẵn sàng** khi tất cả món còn hiệu lực đã phục vụ và thanh toán. Khách và quầy có thể dùng **In / Lưu PDF** để lưu chứng từ nội bộ.
+- Khách thanh toán theo từng lượt và có thể gọi thêm bằng cùng QR. Khi muốn rời đi, khách bấm **Báo trả bàn** trên hóa đơn đã thanh toán. Nhân viên bấm **Trả bàn** ở **Tổng quan** sau khi khách rời đi và tất cả món đã phục vụ, thu đủ. Bàn về **Sẵn sàng** và tiếp tục dùng cùng QR. Khách và quầy có thể dùng **In / Lưu PDF** để lưu chứng từ nội bộ.
 
 ## Giá vốn và báo cáo
 

@@ -50,7 +50,7 @@ class PageController
             'occupied_tables' => (int) $pdo->query("SELECT COUNT(*) FROM ban_an WHERE trang_thai IN ('occupied','waiting_payment')")->fetchColumn(),
             'revenue_today' => (float) $pdo->query("SELECT COALESCE(SUM(tong_thanh_toan),0) FROM hoa_don WHERE trang_thai = 'paid' AND DATE(ngay_thanh_toan) = CURDATE()")->fetchColumn(),
         );
-        $tables = $pdo->query('SELECT * FROM ban_an ORDER BY khu_vuc, ma_ban')->fetchAll();
+        $tables = (new OrderService())->tableOverview();
         $orders = $pdo->query(
             "SELECT d.id, d.ma_don, d.trang_thai, d.tong_tien_goc, d.ngay_dat, b.ten_ban,
                     COUNT(c.id) AS so_mon
@@ -61,7 +61,7 @@ class PageController
              GROUP BY d.id ORDER BY d.id DESC LIMIT 8"
         )->fetchAll();
         $requests = $pdo->query(
-            "SELECT y.*, b.ten_ban FROM yeu_cau_ban y
+            "SELECT y.*, b.ten_ban, (" . OrderService::RETURN_REQUEST . ") AS is_return FROM yeu_cau_ban y
              INNER JOIN phien_ban p ON p.id = y.phien_ban_id
              INNER JOIN ban_an b ON b.id = p.ban_id
              WHERE p.trang_thai = 'open' AND y.trang_thai IN ('pending','processing') ORDER BY y.ngay_tao DESC LIMIT 8"
@@ -242,7 +242,9 @@ class PageController
             $ratingQuery->execute(array($id));
             $rating = $ratingQuery->fetch() ?: null;
         }
-        View::render('billing/detail', compact('invoice', 'items', 'staff', 'cash', 'billing', 'bankApps', 'canRate', 'rating') + array('embedded' => !$staff && ($_GET['embedded'] ?? '') === '1')
+        $returnSession = !$staff && $invoice['trang_thai'] === 'paid'
+            ? (new OrderService())->returnSessionForInvoice($id) : null;
+        View::render('billing/detail', compact('invoice', 'items', 'staff', 'cash', 'billing', 'bankApps', 'canRate', 'rating', 'returnSession') + array('embedded' => !$staff && ($_GET['embedded'] ?? '') === '1')
             + array('title' => 'Hóa đơn'), $staff ? 'layouts/app' : 'layouts/customer');
     }
 
@@ -340,7 +342,7 @@ class PageController
     public function tables()
     {
         Auth::requireRole(array('admin', 'manager'));
-        $tables = Database::connection()->query('SELECT * FROM ban_an ORDER BY khu_vuc, ma_ban')->fetchAll();
+        $tables = (new OrderService())->tableOverview();
         View::render('admin/tables', array('title' => 'Bàn phục vụ', 'tables' => $tables));
     }
 
@@ -348,11 +350,19 @@ class PageController
     {
         Auth::requireRole(array('admin', 'manager'));
         $qrCodes = Database::connection()->query(
-            "SELECT q.*, b.ma_ban, b.ten_ban, b.khu_vuc FROM qr_ban q
+            "SELECT q.*, b.ma_ban, b.ten_ban, b.khu_vuc,
+                    CASE
+                        WHEN COALESCE(q.trang_thai, 'revoked') <> 'active' THEN 'revoked'
+                        WHEN q.ngay_het_han <= NOW() THEN 'expired'
+                        WHEN b.trang_thai = 'maintenance' THEN 'paused'
+                        ELSE 'active'
+                    END AS qr_status
+             FROM qr_ban q
              INNER JOIN ban_an b ON b.id = q.ban_id ORDER BY q.id DESC"
         )->fetchAll();
         $tables = Database::connection()->query("SELECT id, ma_ban, ten_ban FROM ban_an WHERE trang_thai <> 'maintenance' ORDER BY ma_ban")->fetchAll();
-        View::render('admin/qr', array('title' => 'Mã QR', 'qrCodes' => $qrCodes, 'tables' => $tables));
+        $tableStatuses = array_column((new OrderService())->tableOverview(), null, 'id');
+        View::render('admin/qr', compact('qrCodes', 'tables', 'tableStatuses') + array('title' => 'Mã QR'));
     }
 
     public function menu()

@@ -412,7 +412,6 @@ class InvoiceService
                     AND NOT EXISTS (SELECT 1 FROM hoa_don h JOIN hoa_don_phien_ban hp ON hp.hoa_don_id = h.id
                         WHERE hp.phien_ban_id = ? AND h.trang_thai IN ('unpaid','partially_paid'))")
                     ->execute(array($quote['session']['table_id'], $sessionId));
-                (new OrderService())->closeSettledSession($pdo, $sessionId, $quote['session']['table_id']);
             }
             $pdo->commit();
             return array('invoice_id' => $invoiceId, 'invoice_code' => $invoice['ma_hoa_don'], 'transaction_code' => $transactionCode, 'status' => $status, 'paid' => $newPaid, 'remaining' => max(0, $grandTotal - $newPaid));
@@ -444,7 +443,7 @@ class InvoiceService
         try {
             $lock = $pdo->prepare('SELECT b.id FROM ban_an b WHERE b.id = (SELECT ban_id FROM phien_ban WHERE id = ?) FOR UPDATE');
             $lock->execute(array($sessionId));
-            $tableId = (int) $lock->fetchColumn();
+            $lock->fetchColumn();
             $items = $pdo->prepare("SELECT c.id, c.trang_thai, c.don_hang_id FROM hoa_don_phien_ban p
                 JOIN hoa_don h ON h.id = p.hoa_don_id
                 JOIN chi_tiet_hoa_don l ON l.hoa_don_id = h.id
@@ -470,7 +469,6 @@ class InvoiceService
             foreach (array_unique(array_column($lines, 'don_hang_id')) as $orderId) {
                 $orderStatus->execute(array($orderId));
             }
-            (new OrderService())->closeSettledSession($pdo, $sessionId, $tableId);
             $pdo->commit();
         } catch (\Throwable $error) {
             $pdo->rollBack();

@@ -167,13 +167,16 @@
     });
   });
 
-  document.querySelectorAll('[data-edit-table]').forEach(function (button) {
-    button.addEventListener('click', function () {
+  var adminTables = document.querySelector('[data-live-dashboard="admin-tables"]');
+  if (adminTables) {
+    adminTables.addEventListener('click', function (event) {
+      var button = event.target.closest('[data-edit-table]');
+      if (!button) return;
       var data = JSON.parse(button.dataset.editTable); var dialog = document.getElementById('tableModal'); var form = dialog.querySelector('form');
       ['id','ma_ban','ten_ban','khu_vuc','suc_chua','trang_thai','ghi_chu'].forEach(function (key) { if (form.elements[key]) { form.elements[key].value = data[key] || ''; } });
       dialog.querySelector('[data-modal-title]').textContent = 'Sửa thông tin bàn'; dialog.showModal();
     });
-  });
+  }
 
   document.querySelectorAll('[data-table-search]').forEach(function (input) {
     input.addEventListener('input', function () {
@@ -215,16 +218,22 @@
     }, 5000);
   }
 
-  document.querySelectorAll('.qr-canvas[data-qr-value]').forEach(function (container) {
-    if (window.QRCode && container.dataset.qrValue) { new window.QRCode(container, { text: container.dataset.qrValue, width: 168, height: 168, correctLevel: window.QRCode.CorrectLevel.H }); }
-  });
-  document.querySelectorAll('[data-download-qr]').forEach(function (button) {
-    button.addEventListener('click', function () {
+  function renderTableQrs(root) {
+    if (!window.QRCode) return;
+    root.querySelectorAll('.qr-canvas[data-qr-value]').forEach(function (container) {
+      if (container.dataset.qrValue) new window.QRCode(container, { text: container.dataset.qrValue, width: 168, height: 168, correctLevel: window.QRCode.CorrectLevel.H });
+    });
+  }
+  var qrCards = document.querySelector('[data-live-dashboard="qr-cards"]');
+  if (qrCards) {
+    qrCards.addEventListener('click', function (event) {
+      var button = event.target.closest('[data-download-qr]');
+      if (!button || button.disabled) return;
       var container = document.querySelector('[data-qr-id="' + button.dataset.downloadQr + '"]'); var canvas = container ? container.querySelector('canvas') : null;
       if (!canvas) { toast('QR chưa thể tải. Vui lòng kiểm tra kết nối thư viện.', 'error'); return; }
       var link = document.createElement('a'); link.download = 'tabletap-' + (button.dataset.qrName || ('qr-' + button.dataset.downloadQr)).toLowerCase() + '.png'; link.href = canvas.toDataURL('image/png'); link.click();
     });
-  });
+  }
   var downloadAllQr = document.querySelector('[data-download-all-qr]');
   if (downloadAllQr) downloadAllQr.addEventListener('click', function () {
     var buttons = Array.prototype.slice.call(document.querySelectorAll('[data-download-qr]:not(:disabled)'));
@@ -311,6 +320,7 @@
   var dashboard = Array.from(document.querySelectorAll('[data-live-dashboard]'), function (element) {
     return {element: element, name: element.dataset.liveDashboard, markup: element.innerHTML};
   });
+  renderTableQrs(document);
   var loadingDashboard = false;
   if (dashboard.length) {
     window.setInterval(function () {
@@ -325,6 +335,7 @@
           var update = next.querySelector('[data-live-dashboard="' + region.name + '"]');
           if (!update || update.innerHTML === region.markup || region.element.contains(document.activeElement)) return;
           region.element.innerHTML = region.markup = update.innerHTML;
+          if (region.element === qrCards) renderTableQrs(qrCards);
           changed = true;
         });
         if (changed) icons();

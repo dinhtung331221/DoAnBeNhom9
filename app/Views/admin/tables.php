@@ -1,8 +1,9 @@
+<?php use App\Services\OrderService; ?>
 <section class="toolbar"><div class="toolbar-summary"><span class="summary-dot"></span><?= count($tables) ?> bàn trong hệ thống</div><button class="button button-primary" data-open-modal="tableModal"><i data-lucide="plus"></i>Thêm bàn</button></section>
-<section class="table-admin-grid">
+<section class="table-admin-grid" data-live-dashboard="admin-tables">
 <?php foreach ($tables as $table): ?>
-    <article class="table-admin-card status-<?= e($table['trang_thai']) ?>">
-        <div class="table-card-top"><div class="table-code"><?= e($table['ma_ban']) ?></div><span class="status-label"><?= e(array('available' => 'Sẵn sàng', 'occupied' => 'Đang dùng', 'waiting_payment' => 'Chờ thanh toán', 'maintenance' => 'Tạm ngưng')[$table['trang_thai']]) ?></span></div>
+    <article class="table-admin-card status-<?= e(OrderService::tableStatus($table)) ?>">
+        <div class="table-card-top"><div class="table-code"><?= e($table['ma_ban']) ?></div><span class="status-label"><?= e(OrderService::tableStatusLabel($table)) ?></span></div>
         <h2><?= e($table['ten_ban']) ?></h2><p><i data-lucide="map-pin"></i><?= e($table['khu_vuc'] ?: 'Chưa phân khu') ?></p><p><i data-lucide="users"></i><?= (int) $table['suc_chua'] ?> chỗ ngồi</p>
         <div class="card-actions"><button class="button button-secondary button-small" data-edit-table='<?= e(json_encode($table, JSON_UNESCAPED_UNICODE)) ?>'><i data-lucide="pencil"></i>Sửa</button><button class="icon-button danger" title="Ngừng sử dụng" data-api-action="tables/deactivate" data-id="<?= (int) $table['id'] ?>" data-confirm="Ngừng sử dụng bàn và thu hồi tất cả QR đang hoạt động?"><i data-lucide="archive"></i></button></div>
     </article>

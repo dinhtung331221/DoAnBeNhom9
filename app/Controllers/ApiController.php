@@ -28,8 +28,10 @@ class ApiController
             'products/toggle' => 'toggleProduct',
             'tables/save' => 'saveTable',
             'tables/deactivate' => 'deactivateTable',
+            'tables/request-return' => 'requestTableReturn',
+            'tables/return' => 'returnTable',
             'qr/generate' => 'generateQr',
-            'qr/revoke' => 'revokeQr',
+            'qr/delete' => 'deleteQr',
             'orders' => 'createOrder',
             'cart/discount' => 'cartDiscount',
             'promotions/save' => 'savePromotion',
@@ -246,6 +248,18 @@ class ApiController
         try {
             if ($id > 0) {
                 $parameters['id'] = $id;
+                if ($parameters['status'] === 'available') {
+                    $lock = $pdo->prepare('SELECT trang_thai FROM ban_an WHERE id = ? FOR UPDATE');
+                    $lock->execute(array($id));
+                    if ($lock->fetchColumn() !== 'available') {
+                        $open = $pdo->prepare("SELECT id FROM phien_ban WHERE ban_id = ? AND trang_thai = 'open' LIMIT 1");
+                        $open->execute(array($id));
+                        if ($open->fetchColumn()) {
+                            $pdo->rollBack();
+                            Response::error('Hãy dùng nút Trả bàn để kết thúc phiên đang phục vụ.', 422);
+                        }
+                    }
+                }
                 $pdo->prepare(
                     'UPDATE ban_an SET ma_ban = :code, ten_ban = :name, khu_vuc = :area, suc_chua = :capacity, trang_thai = :status, ghi_chu = :note WHERE id = :id'
                 )->execute($parameters);
@@ -301,11 +315,20 @@ class ApiController
         Response::success($result, 'Đã tạo QR mới. QR cũ của bàn đã được thu hồi.', 201);
     }
 
-    private function revokeQr(Request $request)
+    private function deleteQr(Request $request)
     {
         $this->requireRole(array('admin', 'manager'));
-        (new QrService())->revoke((int) $request->input('id', 0));
-        Response::success(array(), 'Đã thu hồi mã QR.');
+        if ($request->method() !== 'POST') {
+            Response::error('Phương thức không hợp lệ.', 405);
+        }
+        $id = filter_var($request->input('id'), FILTER_VALIDATE_INT, array('options' => array('min_range' => 1)));
+        if (!$id) {
+            Response::error('Mã QR không hợp lệ.', 422);
+        }
+        if (!(new QrService())->delete($id)) {
+            Response::error('Mã QR không còn trong danh sách.', 404);
+        }
+        Response::success(array(), 'Đã xóa mã QR.');
     }
 
     private function savePromotion(Request $request)
@@ -439,12 +462,51 @@ class ApiController
         $change = Database::connection()->prepare("UPDATE yeu_cau_ban y JOIN phien_ban p ON p.id = y.phien_ban_id
             SET y.trang_thai = 'completed', y.nhan_vien_xu_ly = ?, y.ngay_xu_ly = NOW()
             WHERE y.id = ? AND p.trang_thai = 'open' AND y.loai_yeu_cau <> 'yeu_cau_thanh_toan'
-            AND y.trang_thai IN ('pending','processing')");
+            AND y.trang_thai IN ('pending','processing') AND NOT (" . OrderService::RETURN_REQUEST . ")");
         $change->execute(array(Auth::id(), (int) $request->input('id', 0)));
         if (!$change->rowCount()) {
             Response::error('Yêu cầu không còn chờ xử lý.', 422);
         }
         Response::success(array(), 'Đã xử lý yêu cầu.');
+    }
+
+    private function requestTableReturn(Request $request)
+    {
+        if ($request->method() !== 'POST') {
+            Response::error('Phương thức không hợp lệ.', 405);
+        }
+        $invoiceId = filter_var($request->input('id'), FILTER_VALIDATE_INT);
+        if (!$invoiceId || !in_array($invoiceId, (new InvoiceService())->customerInvoiceIds(), true)) {
+            Response::error('Bạn không có quyền báo trả bàn cho hóa đơn này.', 403);
+        }
+        try {
+            (new OrderService())->requestReturn($invoiceId);
+            Response::success(array(), 'Đã báo nhân viên kiểm tra và trả bàn.');
+        } catch (\PDOException $exception) {
+            throw $exception;
+        } catch (\RuntimeException $exception) {
+            Response::error($exception->getMessage(), 422);
+        }
+    }
+
+    private function returnTable(Request $request)
+    {
+        $this->requireRole(array('admin', 'manager', 'cashier', 'waiter'));
+        if ($request->method() !== 'POST') {
+            Response::error('Phương thức không hợp lệ.', 405);
+        }
+        $sessionId = filter_var($request->input('id'), FILTER_VALIDATE_INT);
+        if (!$sessionId || $sessionId < 1) {
+            Response::error('Phiên bàn không hợp lệ.', 422);
+        }
+        try {
+            (new OrderService())->returnTable($sessionId);
+            Response::success(array(), 'Đã trả bàn.');
+        } catch (\PDOException $exception) {
+            throw $exception;
+        } catch (\RuntimeException $exception) {
+            Response::error($exception->getMessage(), 422);
+        }
     }
 
     private function updateKitchenStatus(Request $request)

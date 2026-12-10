@@ -53,7 +53,7 @@
                     <label class="field"><span>Ghi chú</span><input type="text" maxlength="300" placeholder="Tùy chọn" data-payment-note></label>
                 </div>
                 <button class="button button-primary button-large button-block" type="button" data-confirm-payment><i data-lucide="circle-check-big"></i>Xác nhận thanh toán</button>
-                <p class="secure-note"><i data-lucide="shield-check"></i>Thanh toán được ghi lịch sử. Bàn tự chuyển về sẵn sàng sau khi đã phục vụ và thu đủ.</p>
+                <p class="secure-note"><i data-lucide="shield-check"></i>Sau khi khách rời đi, dùng Trả bàn trên trang Tổng quan.</p>
             </div>
         </div>
     </div>

@@ -63,10 +63,10 @@ class QrService
         return array('id' => $id, 'url' => $menuUrl, 'token' => $token);
     }
 
-    public function revoke($id)
+    public function delete($id)
     {
-        $statement = Database::connection()->prepare("UPDATE qr_ban SET trang_thai = 'revoked', ngay_thu_hoi = NOW() WHERE id = :id");
-        $statement->execute(array('id' => $id));
+        $statement = Database::connection()->prepare('DELETE FROM qr_ban WHERE id = ?');
+        $statement->execute(array($id));
         return $statement->rowCount() > 0;
     }
 }

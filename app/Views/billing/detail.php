@@ -32,6 +32,16 @@ $money = function ($value) { return number_format($value, 0, ',', '.') . ' ₫';
                     <p>Đã thanh toán <strong><?= e($money($invoice['tong_thanh_toan'])) ?></strong></p>
                 </div>
             </div>
+            <?php if ($returnSession): ?>
+                <div class="billing-actions">
+                    <?php if ($returnSession['request_id']): ?>
+                        <span role="status">Đã báo trả bàn. Nhân viên sẽ kiểm tra bàn.</span>
+                    <?php else: ?>
+                        <button class="button button-secondary" type="button" data-api-action="tables/request-return"
+                                data-id="<?= (int) $invoice['id'] ?>">Báo trả bàn</button>
+                    <?php endif; ?>
+                </div>
+            <?php endif; ?>
             <?php if ($canRate): ?>
                 <div class="invoice-rating">
                     <h3>Đánh giá đơn hàng</h3>

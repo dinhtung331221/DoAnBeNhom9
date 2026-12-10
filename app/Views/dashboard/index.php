@@ -1,4 +1,4 @@
-<?php use App\Core\Auth; ?>
+<?php use App\Core\Auth; use App\Services\OrderService; ?>
 <?php if (Auth::hasRole(array('admin', 'manager', 'cashier', 'waiter'))): ?>
 <div class="cash-notifications" data-cash-notifications data-live-dashboard="collection" aria-live="polite">
     <?php foreach ($cashAlerts as $notice): ?>
@@ -37,10 +37,14 @@
         <div class="panel-heading"><div><span class="eyebrow">SƠ ĐỒ PHỤC VỤ</span><h2>Trạng thái bàn</h2></div><?php if (Auth::hasRole(array('admin', 'manager'))): ?><a class="text-link" href="<?= url('admin/tables') ?>">Quản lý bàn <span>→</span></a><?php endif; ?></div>
         <div class="table-map" data-live-dashboard="tables">
             <?php foreach ($tables as $table): ?>
-                <div class="table-tile status-<?= e($table['trang_thai']) ?>">
+                <div class="table-tile status-<?= e(OrderService::tableStatus($table)) ?>">
                     <div><strong><?= e($table['ma_ban']) ?></strong><span><?= e($table['ten_ban']) ?></span></div>
                     <small><?= e($table['khu_vuc']) ?> · <?= (int) $table['suc_chua'] ?> chỗ</small>
-                    <span class="status-label"><?= e(array('available' => 'Sẵn sàng', 'occupied' => 'Đang dùng', 'waiting_payment' => 'Chờ thanh toán', 'maintenance' => 'Tạm ngưng')[$table['trang_thai']]) ?></span>
+                    <span class="status-label"><?= e(OrderService::tableStatusLabel($table)) ?></span>
+                    <?php if ($table['open_session_id'] && $table['trang_thai'] !== 'available'): ?>
+                        <button class="button button-secondary button-small table-return-button" type="button" data-api-action="tables/return"
+                                data-id="<?= (int) $table['open_session_id'] ?>" data-confirm="Xác nhận khách đã rời bàn và bàn đã sẵn sàng?">Trả bàn</button>
+                    <?php endif; ?>
                 </div>
             <?php endforeach; ?>
         </div>
@@ -50,8 +54,11 @@
         <div class="request-list">
             <?php if (!$requests): ?><div class="empty-state compact"><i data-lucide="bell-off"></i><p>Chưa có yêu cầu đang chờ.</p></div><?php endif; ?>
             <?php foreach ($requests as $request): ?>
-                <div class="request-item"><div class="request-icon"><i data-lucide="bell-ring"></i></div><div><strong><?= e($request['ten_ban']) ?></strong><span><?= e(array('goi_nhan_vien' => 'Gọi nhân viên', 'yeu_cau_thanh_toan' => 'Yêu cầu thanh toán', 'them_dung_cu' => 'Thêm dụng cụ', 'khac' => 'Yêu cầu khác')[$request['loai_yeu_cau']] ?? 'Yêu cầu khác') ?></span><small><?= e(date('H:i', strtotime($request['ngay_tao']))) ?></small>
-                    <?php if ($request['loai_yeu_cau'] !== 'yeu_cau_thanh_toan'): ?>
+                <div class="request-item"><div class="request-icon"><i data-lucide="bell-ring"></i></div><div><strong><?= e($request['ten_ban']) ?></strong><span><?= e($request['is_return'] ? 'Báo trả bàn' : (array('goi_nhan_vien' => 'Gọi nhân viên', 'yeu_cau_thanh_toan' => 'Yêu cầu thanh toán', 'them_dung_cu' => 'Thêm dụng cụ', 'khac' => 'Yêu cầu khác')[$request['loai_yeu_cau']] ?? 'Yêu cầu khác')) ?></span><small><?= e(date('H:i', strtotime($request['ngay_tao']))) ?></small>
+                    <?php if ($request['is_return']): ?>
+                        <button class="button button-secondary button-small" type="button" data-api-action="tables/return"
+                                data-id="<?= (int) $request['phien_ban_id'] ?>" data-confirm="Xác nhận khách đã rời bàn và bàn đã sẵn sàng?">Trả bàn</button>
+                    <?php elseif ($request['loai_yeu_cau'] !== 'yeu_cau_thanh_toan'): ?>
                         <button class="button button-secondary button-small" type="button" data-api-action="table-requests/complete" data-id="<?= (int) $request['id'] ?>">Đã xử lý</button>
                     <?php endif; ?></div></div>
             <?php endforeach; ?>

@@ -8,6 +8,9 @@ use RuntimeException;
 
 class OrderService
 {
+    private const RETURN_REQUEST_CONTENT = 'tra_ban';
+    public const RETURN_REQUEST = "y.loai_yeu_cau = 'khac' AND BINARY COALESCE(y.noi_dung, '') = '" . self::RETURN_REQUEST_CONTENT . "'";
+
     const CASH_PAYMENT_PENDING = "EXISTS (SELECT 1 FROM chi_tiet_hoa_don l
         JOIN hoa_don h ON h.id = l.hoa_don_id
         JOIN thanh_toan t ON t.hoa_don_id = h.id
@@ -61,6 +64,9 @@ class OrderService
             }
             $invoiceId = $paymentMethod === null ? null
                 : (new InvoiceService())->openCustomerInvoice($pdo, $table, (int) $session['id'], $paymentMethod, $promotionCode, $expectedTotal);
+            $pdo->prepare("UPDATE yeu_cau_ban y SET y.trang_thai = 'cancelled', y.ngay_xu_ly = NOW()
+                WHERE y.phien_ban_id = ? AND y.trang_thai IN ('pending','processing') AND " . self::RETURN_REQUEST)
+                ->execute(array($session['id']));
             $pdo->commit();
 
             return array('id' => $orderId, 'code' => $orderCode, 'total' => $total, 'session_id' => (int) $session['id'],
@@ -163,7 +169,7 @@ class OrderService
     public function requestService($table, $type, $content = '')
     {
         $allowed = array('goi_nhan_vien', 'yeu_cau_thanh_toan', 'them_dung_cu', 'khac');
-        if (!in_array($type, $allowed, true)) {
+        if (!in_array($type, $allowed, true) || ($type === 'khac' && trim($content) === self::RETURN_REQUEST_CONTENT)) {
             throw new RuntimeException('Loại yêu cầu không hợp lệ.');
         }
         $pdo = Database::connection();
@@ -215,7 +221,7 @@ class OrderService
             'cancelled' => array(),
         );
         $pdo = Database::connection();
-        $location = $pdo->prepare('SELECT p.id AS session_id, p.ban_id AS table_id FROM chi_tiet_don_hang c
+        $location = $pdo->prepare('SELECT p.ban_id AS table_id FROM chi_tiet_don_hang c
             JOIN don_hang d ON d.id = c.don_hang_id JOIN phien_ban p ON p.id = d.phien_ban_id WHERE c.id = ?');
         $location->execute(array($itemId));
         $session = $location->fetch();
@@ -245,9 +251,6 @@ class OrderService
             );
             $history->execute(array('item' => $itemId, 'user' => Auth::id(), 'old' => $item['trang_thai'], 'new' => $newStatus));
             $this->syncOrderStatus($pdo, (int) $item['don_hang_id']);
-            if (in_array($newStatus, array('cancelled','served'), true)) {
-                $this->closeSettledSession($pdo, (int) $session['session_id'], (int) $session['table_id']);
-            }
             $pdo->commit();
             return true;
         } catch (\Exception $exception) {
@@ -256,35 +259,128 @@ class OrderService
         }
     }
 
-    public function closeSettledSession($pdo, $sessionId, $tableId)
+    public function tableOverview()
     {
-        $remaining = $pdo->prepare("SELECT COUNT(*) FROM chi_tiet_don_hang c
-            JOIN don_hang d ON d.id = c.don_hang_id
-            WHERE d.phien_ban_id = ? AND c.trang_thai <> 'cancelled' AND (c.trang_thai <> 'served' OR NOT EXISTS
-            (SELECT 1 FROM chi_tiet_hoa_don l JOIN hoa_don h ON h.id = l.hoa_don_id
-             WHERE l.chi_tiet_don_hang_id = c.id AND h.trang_thai = 'paid'))");
-        $remaining->execute(array($sessionId));
-        if ($remaining->fetchColumn()) {
-            return;
+        return Database::connection()->query("SELECT b.*, p.id AS open_session_id,
+            EXISTS (SELECT 1 FROM yeu_cau_ban y WHERE y.phien_ban_id = p.id
+                AND y.trang_thai IN ('pending','processing') AND " . self::RETURN_REQUEST . ") AS return_requested
+            FROM ban_an b LEFT JOIN phien_ban p ON p.id = (
+                SELECT MAX(active.id) FROM phien_ban active WHERE active.ban_id = b.id AND active.trang_thai = 'open')
+            ORDER BY b.khu_vuc, b.ma_ban")->fetchAll();
+    }
+
+    public function returnSessionForInvoice($invoiceId)
+    {
+        $statement = Database::connection()->prepare("SELECT p.id,
+            (SELECT y.id FROM yeu_cau_ban y WHERE y.phien_ban_id = p.id AND y.trang_thai IN ('pending','processing')
+                AND " . self::RETURN_REQUEST . " LIMIT 1) AS request_id
+            FROM hoa_don h JOIN hoa_don_phien_ban l ON l.hoa_don_id = h.id
+            JOIN phien_ban p ON p.id = l.phien_ban_id
+            WHERE h.id = ? AND h.trang_thai = 'paid' AND p.trang_thai = 'open'
+            ORDER BY p.id DESC LIMIT 1");
+        $statement->execute(array($invoiceId));
+        return $statement->fetch();
+    }
+
+    public static function tableStatus($table)
+    {
+        return !empty($table['return_requested']) && $table['trang_thai'] === 'occupied'
+            ? 'return_requested' : $table['trang_thai'];
+    }
+
+    public static function tableStatusLabel($table)
+    {
+        $labels = array('available' => 'Sẵn sàng', 'occupied' => 'Đang phục vụ', 'waiting_payment' => 'Chờ thanh toán',
+            'return_requested' => 'Chờ trả bàn', 'maintenance' => 'Tạm ngưng');
+        return $labels[self::tableStatus($table)] ?? 'Chưa xác định';
+    }
+
+    public function requestReturn($invoiceId)
+    {
+        $session = $this->returnSessionForInvoice($invoiceId);
+        if (!$session) {
+            throw new RuntimeException('Bàn không còn phiên đang phục vụ hoặc hóa đơn chưa thanh toán.');
         }
-        $close = $pdo->prepare("UPDATE phien_ban SET trang_thai = 'closed', thoi_gian_ket_thuc = NOW()
-            WHERE id = ? AND trang_thai = 'open'");
-        $close->execute(array($sessionId));
-        if (!$close->rowCount()) {
-            return;
+
+        $sessionId = (int) $session['id'];
+        $pdo = Database::connection();
+        $pdo->beginTransaction();
+        try {
+            $this->lockOpenSession($pdo, $sessionId);
+            $this->checkReturn($pdo, $sessionId, false);
+            $pending = $pdo->prepare("SELECT y.id FROM yeu_cau_ban y WHERE y.phien_ban_id = ?
+                AND y.trang_thai IN ('pending','processing') AND " . self::RETURN_REQUEST . " LIMIT 1");
+            $pending->execute(array($sessionId));
+            if (!$pending->fetchColumn()) {
+                $pdo->prepare("INSERT INTO yeu_cau_ban (phien_ban_id, loai_yeu_cau, noi_dung) VALUES (?, 'khac', ?)")
+                    ->execute(array($sessionId, self::RETURN_REQUEST_CONTENT));
+            }
+            $pdo->commit();
+        } catch (\Throwable $exception) {
+            $pdo->rollBack();
+            throw $exception;
         }
-        $pdo->prepare("UPDATE ban_an SET trang_thai = 'available' WHERE id = ? AND trang_thai <> 'maintenance'
-            AND NOT EXISTS (SELECT 1 FROM phien_ban WHERE ban_id = ? AND trang_thai = 'open')")
-            ->execute(array($tableId, $tableId));
-        $paid = $pdo->prepare("SELECT COUNT(*) FROM hoa_don h JOIN hoa_don_phien_ban l ON l.hoa_don_id = h.id
-            WHERE l.phien_ban_id = ? AND h.trang_thai = 'paid'");
-        $paid->execute(array($sessionId));
-        $paymentConfirmed = (bool) $paid->fetchColumn();
-        $pdo->prepare("UPDATE yeu_cau_ban
-            SET trang_thai = CASE WHEN loai_yeu_cau = 'yeu_cau_thanh_toan' AND ? = 1 THEN 'completed' ELSE 'cancelled' END,
-                ngay_xu_ly = NOW(), nhan_vien_xu_ly = ?
-            WHERE phien_ban_id = ? AND trang_thai IN ('pending','processing')")
-            ->execute(array((int) $paymentConfirmed, Auth::id(), $sessionId));
+    }
+
+    public function returnTable($sessionId)
+    {
+        $pdo = Database::connection();
+        $pdo->beginTransaction();
+        try {
+            $tableId = $this->lockOpenSession($pdo, $sessionId);
+            $this->checkReturn($pdo, $sessionId, true);
+            $pdo->prepare("UPDATE phien_ban SET trang_thai = 'closed', thoi_gian_ket_thuc = NOW() WHERE id = ?")
+                ->execute(array($sessionId));
+            $pdo->prepare("UPDATE ban_an SET trang_thai = 'available' WHERE id = ? AND trang_thai <> 'maintenance'
+                AND NOT EXISTS (SELECT 1 FROM phien_ban WHERE ban_id = ? AND trang_thai = 'open')")
+                ->execute(array($tableId, $tableId));
+            $pdo->prepare("UPDATE yeu_cau_ban y
+                SET y.trang_thai = CASE WHEN " . self::RETURN_REQUEST . " THEN 'completed' ELSE 'cancelled' END,
+                    y.ngay_xu_ly = NOW(), y.nhan_vien_xu_ly = ?
+                WHERE y.phien_ban_id = ? AND y.trang_thai IN ('pending','processing')")
+                ->execute(array(Auth::id(), $sessionId));
+            $pdo->commit();
+        } catch (\Throwable $exception) {
+            $pdo->rollBack();
+            throw $exception;
+        }
+    }
+
+    private function lockOpenSession($pdo, $sessionId)
+    {
+        // Lock the table first, as orders and payments do.
+        $lock = $pdo->prepare('SELECT b.id FROM ban_an b
+            WHERE b.id = (SELECT ban_id FROM phien_ban WHERE id = ?) FOR UPDATE');
+        $lock->execute(array($sessionId));
+        $tableId = (int) $lock->fetchColumn();
+        $open = $pdo->prepare("SELECT id FROM phien_ban WHERE id = ? AND trang_thai = 'open' FOR UPDATE");
+        $open->execute(array($sessionId));
+        if (!$tableId || !$open->fetchColumn()) {
+            throw new RuntimeException('Phiên bàn này đã kết thúc hoặc không tồn tại.');
+        }
+        return $tableId;
+    }
+
+    private function checkReturn($pdo, $sessionId, $requireServed)
+    {
+        if ($this->pendingInvoice($pdo, $sessionId)) {
+            throw new RuntimeException('Bàn còn hóa đơn chưa thanh toán đủ.');
+        }
+        $items = $pdo->prepare("SELECT
+            COALESCE(SUM(c.trang_thai <> 'served'), 0) AS unserved,
+            COALESCE(SUM(NOT EXISTS (SELECT 1 FROM chi_tiet_hoa_don l
+                JOIN hoa_don h ON h.id = l.hoa_don_id AND h.trang_thai = 'paid'
+                WHERE l.chi_tiet_don_hang_id = c.id)), 0) AS unpaid
+            FROM chi_tiet_don_hang c JOIN don_hang d ON d.id = c.don_hang_id
+            WHERE d.phien_ban_id = ? AND c.trang_thai <> 'cancelled'");
+        $items->execute(array($sessionId));
+        $remaining = $items->fetch();
+        if ((int) $remaining['unpaid']) {
+            throw new RuntimeException('Bàn còn món chưa thanh toán.');
+        }
+        if ($requireServed && (int) $remaining['unserved']) {
+            throw new RuntimeException('Bàn còn món chưa phục vụ. Hãy xử lý món trước khi trả bàn.');
+        }
     }
 
     private function findOrCreateSession($pdo, $tableId)
