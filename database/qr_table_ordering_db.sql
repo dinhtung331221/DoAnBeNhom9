@@ -1080,7 +1080,7 @@ CREATE TABLE IF NOT EXISTS ca_thu_ngan (
 
 CREATE TABLE IF NOT EXISTS danh_gia_hoa_don (
     hoa_don_id INT PRIMARY KEY,
-    user_id INT NOT NULL,
+    user_id INT DEFAULT NULL,
     so_sao TINYINT UNSIGNED NOT NULL CHECK (so_sao BETWEEN 1 AND 5),
     ngay_tao DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (hoa_don_id) REFERENCES hoa_don(id),

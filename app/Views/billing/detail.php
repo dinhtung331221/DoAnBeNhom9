@@ -78,8 +78,6 @@ $money = function ($value) { return number_format($value, 0, ',', '.') . ' ₫';
                         </form>
                     <?php endif; ?>
                 </div>
-            <?php elseif (!\App\Core\Auth::check()): ?>
-                <a class="text-link" href="<?= e(url('login?review=' . $invoice['id'])) ?>"<?= $embedded ? ' target="_top"' : '' ?>>Đăng nhập để đánh giá</a>
             <?php endif; ?>
         </section>
     <?php endif; ?>

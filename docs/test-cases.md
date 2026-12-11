@@ -5,7 +5,7 @@
 | AUTH-01 | Đăng nhập đúng tài khoản demo | Tạo session mới, chuyển đến trang đúng vai trò |
 | AUTH-02 | Sai mật khẩu | Không tạo session, hiện thông báo chung |
 | AUTH-03 | Kitchen mở `/admin/products` | HTTP 403 |
-| AUTH-04 | Đăng ký và cố gửi trường role | Tài khoản vẫn là `customer` |
+| AUTH-04 | Khách mở trang gốc hoặc quét QR hợp lệ | Vào trang đặt món hoặc menu của bàn mà không cần tài khoản |
 | CAT-01 | Tạo/sửa danh mục hợp lệ | Database cập nhật, toast thành công |
 | CAT-02 | Bỏ trống tên | API 422, không ghi database |
 | PROD-01 | Tạo sản phẩm có đủ size/giá | Sản phẩm và `san_pham_size` lưu trong transaction |
@@ -18,6 +18,8 @@
 | ORDER-01 | Gửi giỏ hợp lệ | Tạo phiên/đơn/chi tiết, giá snapshot đúng DB |
 | ORDER-02 | Client sửa giá trong localStorage/request | Backend bỏ qua giá client và lấy lại từ DB |
 | ORDER-03 | Size/sản phẩm đã ẩn | API 422 và rollback toàn bộ đơn |
+| ORDER-04 | Khách dùng mã công khai và đặt món | Mã được áp dụng, hóa đơn hiển thị trong phiên đã đặt món |
+| ORDER-05 | Khách đánh giá hóa đơn đã thanh toán | Phiên đã đặt món gửi được một đánh giá. Phiên trình duyệt khác nhận HTTP 404 |
 | KITCHEN-01 | `pending -> preparing -> ready -> served` | Thành công và có lịch sử |
 | KITCHEN-02 | `pending -> served` | API 422 |
 | CASHIER-01 | Cashier đăng nhập | Chuyển thẳng đến `/cashier`, không dùng dashboard chung |

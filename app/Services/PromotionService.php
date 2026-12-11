@@ -8,7 +8,7 @@ use RuntimeException;
 
 class PromotionService
 {
-    public function prepare($pdo, $code, $subtotal, $quantity, $customerId = null, $lock = false)
+    public function prepare($pdo, $code, $subtotal, $quantity, $lock = false)
     {
         $code = trim($code);
         if ($code === '') {
@@ -21,10 +21,10 @@ class PromotionService
             throw new RuntimeException('Mã giảm giá không tồn tại.');
         }
 
-        return $this->evaluate($pdo, $promotion, $subtotal, $quantity, $customerId, new DateTimeImmutable(), $lock);
+        return $this->evaluate($promotion, $subtotal, $quantity, new DateTimeImmutable());
     }
 
-    public function eligible($pdo, $subtotal, $quantity, $customerId)
+    public function eligible($pdo, $subtotal, $quantity)
     {
         $promotions = $pdo->prepare('SELECT * FROM khuyen_mai WHERE trang_thai = 1
             AND don_toi_thieu <= ? AND so_luong_toi_thieu <= ?');
@@ -33,7 +33,7 @@ class PromotionService
         $offers = array();
         foreach ($promotions->fetchAll() as $promotion) {
             try {
-                $quote = $this->evaluate($pdo, $promotion, $subtotal, $quantity, $customerId, $now, false);
+                $quote = $this->evaluate($promotion, $subtotal, $quantity, $now);
                 if ($quote['discount'] > 0) {
                     $conditions = array();
                     if ($promotion['so_luong_toi_thieu'] > 0) $conditions[] = 'Từ ' . $promotion['so_luong_toi_thieu'] . ' ly/món';
@@ -52,7 +52,6 @@ class PromotionService
                         'conditions' => implode(' · ', array_merge(array($promotion['ma_code']), $conditions)), 'until' => $until);
                 }
             } catch (RuntimeException $error) {
-                if ($error instanceof \PDOException) throw $error;
                 // The offer stopped qualifying or its usage limit was reached.
             }
         }
@@ -60,26 +59,11 @@ class PromotionService
         return array_slice($offers, 0, 5);
     }
 
-    private function evaluate($pdo, $promotion, $subtotal, $quantity, $customerId, $now, $lock)
+    private function evaluate($promotion, $subtotal, $quantity, $now)
     {
         $unavailable = self::unavailableReason($promotion, $now);
         if ($unavailable !== null) {
             throw new RuntimeException($unavailable);
-        }
-        if ($promotion['gioi_han_moi_khach'] !== null) {
-            if (!$customerId) {
-                throw new RuntimeException('Mã này giới hạn theo tài khoản. Khách cần đăng nhập và áp dụng mã trong giỏ hàng.');
-            }
-            $limit = (int) $promotion['gioi_han_moi_khach'];
-            // A locking read sees the latest uses even if the order transaction already read other rows.
-            $query = $pdo->prepare("SELECT hk.id FROM hoa_don_khuyen_mai hk
-                JOIN hoa_don h ON h.id = hk.hoa_don_id
-                WHERE hk.khuyen_mai_id = ? AND hk.nguoi_su_dung = ? AND h.trang_thai <> 'cancelled'
-                LIMIT " . $limit . ($lock ? ' FOR UPDATE' : ''));
-            $query->execute(array($promotion['id'], $customerId));
-            if (count($query->fetchAll(\PDO::FETCH_COLUMN)) >= $limit) {
-                throw new RuntimeException('Tài khoản của bạn đã dùng hết lượt của mã này.');
-            }
         }
         if ($quantity < (int) $promotion['so_luong_toi_thieu']) {
             throw new RuntimeException('Cần ít nhất ' . (int) $promotion['so_luong_toi_thieu'] . ' ly/món để dùng mã này.');
@@ -137,12 +121,12 @@ class PromotionService
         return (int) min($subtotal, round($amount));
     }
 
-    public function reserve($pdo, $invoiceId, $promotion, $discount, $customerId = null)
+    public function reserve($pdo, $invoiceId, $promotion, $discount)
     {
         $rule = array_intersect_key($promotion, array_flip(array('ma_code', 'loai_khuyen_mai', 'gia_tri', 'gia_tri_toi_da', 'don_toi_thieu', 'so_luong_toi_thieu')));
         $pdo->prepare('INSERT INTO hoa_don_khuyen_mai
-            (hoa_don_id, khuyen_mai_id, so_tien_giam, nguoi_su_dung, quy_tac_snapshot) VALUES (?, ?, ?, ?, ?)')
-            ->execute(array($invoiceId, $promotion['id'], $discount, $customerId, json_encode($rule, JSON_THROW_ON_ERROR)));
+            (hoa_don_id, khuyen_mai_id, so_tien_giam, quy_tac_snapshot) VALUES (?, ?, ?, ?)')
+            ->execute(array($invoiceId, $promotion['id'], $discount, json_encode($rule, JSON_THROW_ON_ERROR)));
         $pdo->prepare('UPDATE khuyen_mai SET da_su_dung = COALESCE(da_su_dung, 0) + 1 WHERE id = ?')
             ->execute(array($promotion['id']));
     }
@@ -157,7 +141,7 @@ class PromotionService
     public function validate($data)
     {
         $fields = array('id', 'ma_code', 'ten_khuyen_mai', 'loai_khuyen_mai', 'gia_tri', 'gia_tri_toi_da', 'don_toi_thieu',
-            'tu_ngay', 'den_ngay', 'gio_bat_dau', 'gio_ket_thuc', 'so_lan_su_dung', 'gioi_han_moi_khach', 'so_luong_toi_thieu', 'trang_thai');
+            'tu_ngay', 'den_ngay', 'gio_bat_dau', 'gio_ket_thuc', 'so_lan_su_dung', 'so_luong_toi_thieu', 'trang_thai');
         $values = array();
         foreach ($fields as $field) {
             $value = $data[$field] ?? '';
@@ -198,10 +182,6 @@ class PromotionService
             }
         }
         $total = $this->optionalLimit($values['so_lan_su_dung'], 'Tổng lượt');
-        $personal = $this->optionalLimit($values['gioi_han_moi_khach'], 'Lượt mỗi tài khoản');
-        if ($total !== null && $personal !== null && $personal > $total) {
-            throw new RuntimeException('Lượt mỗi tài khoản không được vượt tổng lượt của mã.');
-        }
         $minimum = $values['don_toi_thieu'] === '' ? '0' : $values['don_toi_thieu'];
         $cap = $type === 'phan_tram' && $values['gia_tri_toi_da'] !== '' ? $values['gia_tri_toi_da'] : null;
         $error = Validator::wholeDong($minimum, 'Đơn tối thiểu') ?? ($cap !== null ? Validator::wholeDong($cap, 'Mức giảm tối đa', 1) : null);
@@ -217,7 +197,7 @@ class PromotionService
             'ngay_bat_dau' => $from . ' 00:00:00',
             'ngay_ket_thuc' => $to . ' 23:59:59', 'gio_bat_dau' => $start === '' ? null : $start . ':00',
             'gio_ket_thuc' => $end === '' ? null : $end . ':00', 'so_lan_su_dung' => $total,
-            'gioi_han_moi_khach' => $personal, 'trang_thai' => $values['trang_thai'] === '1' ? 1 : 0,
+            'trang_thai' => $values['trang_thai'] === '1' ? 1 : 0,
         ));
     }
 

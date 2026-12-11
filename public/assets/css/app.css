@@ -188,7 +188,7 @@ button { cursor: pointer; }
 .landing-header-copy { display: grid; gap: 2px; text-align: center; }
 .landing-header-copy span { color: var(--coral); font-size: 9px; font-weight: 800; letter-spacing: 1.5px; }
 .landing-header-copy strong { color: var(--muted); font-size: 11px; font-weight: 700; }
-.landing-logout { justify-self: end; }
+.staff-entry { justify-self: end; }
 .customer-landing { display: grid; grid-template-columns: minmax(0, .9fr) minmax(380px, .75fr); align-items: center; gap: clamp(40px, 8vw, 150px); width: min(1180px, calc(100% - 48px)); min-height: calc(100vh - 84px); margin: 0 auto; padding: 58px 0 90px; }
 .landing-copy { max-width: 560px; }
 .landing-copy h1 { margin: 12px 0 18px; color: var(--ink); font-family: var(--font-ui); font-size: clamp(44px, 5.4vw, 76px); line-height: .94; letter-spacing: 0; }
@@ -363,8 +363,6 @@ button { cursor: pointer; }
 .invoice-options { border-block-end: 1px solid var(--line); padding: 14px 0; margin-bottom: 12px; }
 .invoice-options h2 { font-size: 17px; }
 .invoice-options .billing-actions { justify-content: center; }
-.customer-header-actions { display: flex; justify-self: end; align-items: center; gap: 10px; }
-.customer-header-actions form { margin: 0; }
 .customer-shell .toast-region {
   top: auto;
   bottom: calc(18px + env(safe-area-inset-bottom));

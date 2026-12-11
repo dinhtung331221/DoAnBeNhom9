@@ -14,20 +14,12 @@ class InvoiceService
 
     public function customerInvoiceIds()
     {
-        $ids = array_keys($_SESSION['customer_invoices'] ?? array());
-        if (Auth::hasRole('customer')) {
-            $query = Database::connection()->prepare("SELECT DISTINCT hoa_don_id FROM lich_su_hoa_don
-                WHERE loai_thao_tac = 'tao' AND nguoi_thuc_hien = ?");
-            $query->execute(array(Auth::id()));
-            $ids = array_merge($ids, $query->fetchAll(\PDO::FETCH_COLUMN));
-        }
-        return array_unique(array_map('intval', $ids));
+        return array_keys($_SESSION['customer_invoices'] ?? array());
     }
 
     public function openCustomerInvoice($pdo, $table, $sessionId, $method, $promotionCode, $expectedTotal)
     {
-        $customerId = Auth::hasRole('customer') ? Auth::id() : null;
-        $quote = $this->calculate($pdo, $sessionId, $promotionCode, true, false, $customerId);
+        $quote = $this->calculate($pdo, $sessionId, $promotionCode, true);
         if ($expectedTotal !== null && (int) $expectedTotal !== (int) $quote['total']) {
             throw new RuntimeException('Số tiền đã thay đổi. Hãy áp dụng lại mã giảm giá.');
         }
@@ -36,7 +28,7 @@ class InvoiceService
             ->execute(array($code, $quote['subtotal'], $quote['discount'], $quote['total']));
         $id = (int) $pdo->lastInsertId();
         if ($quote['promotion']) {
-            (new PromotionService())->reserve($pdo, $id, $quote['promotion'], $quote['discount'], $customerId);
+            (new PromotionService())->reserve($pdo, $id, $quote['promotion'], $quote['discount']);
         }
         $pdo->prepare('INSERT INTO hoa_don_phien_ban (hoa_don_id, phien_ban_id) VALUES (?, ?)')
             ->execute(array($id, $sessionId));
@@ -48,7 +40,7 @@ class InvoiceService
         $pdo->prepare("INSERT INTO thanh_toan (hoa_don_id, phuong_thuc, so_tien, trang_thai)
             VALUES (?, ?, ?, 'cho_thanh_toan')")->execute(array($id, $method, $quote['total']));
         $pdo->prepare("INSERT INTO lich_su_hoa_don (hoa_don_id, loai_thao_tac, mo_ta, nguoi_thuc_hien)
-            VALUES (?, 'tao', 'Khách lập hóa đơn từ giỏ hàng.', ?)")->execute(array($id, Auth::id()));
+            VALUES (?, 'tao', 'Khách lập hóa đơn từ giỏ hàng.', NULL)")->execute(array($id));
         $label = $method === 'tien_mat' ? 'Yêu cầu thu tiền mặt' : 'Chờ ghi nhận chuyển khoản';
         $pdo->prepare("INSERT INTO yeu_cau_ban (phien_ban_id, loai_yeu_cau, noi_dung) VALUES (?, 'yeu_cau_thanh_toan', ?)")
             ->execute(array($sessionId, $label));
@@ -476,7 +468,7 @@ class InvoiceService
         }
     }
 
-    private function calculate($pdo, $sessionId, $promotionCode, $lock, $allowClosed = false, $customerId = null)
+    private function calculate($pdo, $sessionId, $promotionCode, $lock, $allowClosed = false)
     {
         $sql = "SELECT p.id, p.ma_phien, p.trang_thai, b.id AS table_id, b.ma_ban, b.ten_ban, b.khu_vuc
                   FROM phien_ban p INNER JOIN ban_an b ON b.id = p.ban_id
@@ -506,7 +498,7 @@ class InvoiceService
         $session['table_id'] = (int) $session['table_id'];
         $quantity = array_sum(array_column($items, 'so_luong'));
         return array('session' => $session, 'items' => $items, 'subtotal' => $subtotal)
-            + (new PromotionService())->prepare($pdo, $promotionCode, $subtotal, $quantity, $customerId, $lock);
+            + (new PromotionService())->prepare($pdo, $promotionCode, $subtotal, $quantity, $lock);
     }
 
     public function unbilledItems($pdo, $sessionId)

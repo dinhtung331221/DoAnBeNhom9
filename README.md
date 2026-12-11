@@ -30,9 +30,7 @@ Khi không cấu hình `APP_URL`, ứng dụng tự nhận thư mục và địa
 | Cashier | `cashier` | `Cashier@123` |
 | Kitchen | `kitchen` | `Kitchen@123` |
 | Waiter | `waiter` | `Waiter@123` |
-| Customer | `customer` | `Customer@123` |
-
-Đăng ký công khai chỉ tạo tài khoản `customer`; client không thể tự gán vai trò nhân viên.
+Khách quét QR tại bàn để đặt món, dùng mã giảm giá công khai, xem hóa đơn và đánh giá trong cùng phiên trình duyệt. Nhân viên vào **Nhân viên** hoặc mở đường dẫn `/login`.
 
 ## Điểm vào ứng dụng
 
@@ -43,8 +41,8 @@ Khi không cấu hình `APP_URL`, ứng dụng tự nhận thư mục và địa
 
 ## Chức năng đã triển khai
 
-- Đăng ký, đăng nhập, đăng xuất, hash mật khẩu và session/CSRF.
-- Phân quyền backend cho Admin, Manager, Cashier, Kitchen, Waiter, Customer.
+- Đăng nhập, đăng xuất, hash mật khẩu và phân quyền backend cho Admin, Manager, Cashier, Kitchen và Waiter.
+- Xác thực bàn bằng QR, lưu quyền xem hóa đơn của khách trong phiên trình duyệt và dùng CSRF cho thao tác thay đổi dữ liệu.
 - CRUD/ẩn danh mục, sản phẩm, size/giá; upload ảnh có kiểm tra MIME và dung lượng.
 - Quản lý bàn, khu vực, sức chứa, trạng thái và ngừng sử dụng.
 - Tạo và xóa QR theo từng bàn. Khi tạo QR mới, mã cũ của bàn tự hết hiệu lực. Token dùng để xác thực lưu dưới dạng SHA-256 và có ngày hết hạn.
@@ -79,7 +77,7 @@ Với cơ sở dữ liệu MariaDB đã cài, chạy `database/migrations/202611
 
 ## Cập nhật lên v7
 
-Với dữ liệu đang dùng, chạy các tệp migration có tiền tố ngày trong `database/migrations` theo thứ tự tên tệp. `database/migrations/qr_table_ordering_db.sql` là bản SQL đã lưu từ trước khi gộp mã. Các bản SQL cài mới đã có sẵn các bảng và cột cần thiết.
+Với dữ liệu đang dùng, chạy các tệp migration có tiền tố ngày trong `database/migrations` theo thứ tự tên tệp. Bản cập nhật đặt món không cần tài khoản dùng `20261211_guest_reviews.sql` để cho phép đánh giá từ phiên khách. `database/migrations/qr_table_ordering_db.sql` là bản SQL đã lưu từ trước khi gộp mã. Các bản SQL cài mới đã có sẵn các bảng và cột cần thiết.
 
 - **Chốt ca:** Mỗi quầy dùng một ca mở tại một thời điểm. Nhập tiền đầu ca, ghi nhận các khoản thu trong TableTap, rồi nhập tiền đếm thực tế để lưu chênh lệch. Khoản thu ngoài thời gian mở ca không thuộc ca nào. Mục chờ thu là số dư chưa thanh toán tại thời điểm chốt.
 - **Báo cáo:** Admin chọn khoảng ngày và tải CSV tổng hợp theo ngày. Điểm sao trung bình nằm trên trang báo cáo.
@@ -90,7 +88,7 @@ Với dữ liệu đang dùng, chạy các tệp migration có tiền tố ngày
 
 Trong tài khoản admin, mở **Mã giảm giá → Tạo mã giảm giá**. Chọn giảm theo phần trăm hoặc theo số tiền, ngày bắt đầu và ngày kết thúc. Có thể thêm khung giờ hằng ngày, đơn tối thiểu và số ly/món tối thiểu. Ví dụ mã `MUA2GIAM10` giảm 10% khi có ít nhất 2 ly/món. Giờ áp dụng theo `Asia/Ho_Chi_Minh` mặc định. Khung giờ qua nửa đêm thuộc ngày bắt đầu của khung giờ đó.
 
-Trong giỏ hàng, khách mở **Ưu đãi và mã giảm giá** để chọn mã phù hợp hoặc nhập mã thủ công. Giỏ hàng và hộp chọn phương thức hiển thị tạm tính, số tiền giảm và số tiền còn phải trả. Mỗi hóa đơn dùng một mã. Lượt được giữ khi lập hóa đơn, được tính khi thanh toán và được trả lại khi hóa đơn chưa thu tiền bị hủy hoặc không còn đạt điều kiện.
+Trong giỏ hàng, khách mở **Ưu đãi và mã giảm giá** để chọn mã phù hợp hoặc nhập mã thủ công. Tất cả mã đều dùng được khi đặt món không cần tài khoản nếu giỏ hàng đáp ứng điều kiện và mã còn hiệu lực. Giỏ hàng và hộp chọn phương thức hiển thị tạm tính, số tiền giảm và số tiền còn phải trả. Mỗi hóa đơn dùng một mã. Lượt được giữ khi lập hóa đơn, được tính khi thanh toán và được trả lại khi hóa đơn chưa thu tiền bị hủy hoặc không còn đạt điều kiện.
 
 Hóa đơn chuyển khoản tạo mã VietQR ngay trong TableTap từ số tiền cần thanh toán và mã hóa đơn. Nút mở ứng dụng ngân hàng vẫn dùng liên kết VietQR.
 

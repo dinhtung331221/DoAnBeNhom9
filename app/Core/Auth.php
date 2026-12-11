@@ -6,7 +6,8 @@ class Auth
 {
     public static function user()
     {
-        return isset($_SESSION['user']) ? $_SESSION['user'] : null;
+        $user = $_SESSION['user'] ?? null;
+        return $user && $user['role'] !== 'customer' ? $user : null;
     }
 
     public static function id()
@@ -20,12 +21,23 @@ class Auth
         return self::user() !== null;
     }
 
+    public static function homePath()
+    {
+        $role = self::user()['role'] ?? null;
+        return match ($role) {
+            null => 'customer',
+            'kitchen' => 'kitchen',
+            'cashier' => 'cashier',
+            default => 'dashboard',
+        };
+    }
+
     public static function attempt($username, $password)
     {
         $statement = Database::connection()->prepare('SELECT id, username, password_hash, ho_ten, email, role, trang_thai FROM users WHERE username = :username LIMIT 1');
         $statement->execute(array('username' => $username));
         $user = $statement->fetch();
-        if (!$user || !(int) $user['trang_thai'] || !password_verify($password, $user['password_hash'])) {
+        if (!$user || $user['role'] === 'customer' || !(int) $user['trang_thai'] || !password_verify($password, $user['password_hash'])) {
             return false;
         }
         unset($user['password_hash']);

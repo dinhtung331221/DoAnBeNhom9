@@ -18,18 +18,12 @@ class PageController
 
     public function home()
     {
-        if (Auth::check()) {
-            $destination = Auth::hasRole('customer') ? 'customer' : (Auth::hasRole('kitchen') ? 'kitchen' : (Auth::hasRole('cashier') ? 'cashier' : 'dashboard'));
-            header('Location: ' . url($destination));
-        } else {
-            header('Location: ' . url('login'));
-        }
+        header('Location: ' . url(Auth::homePath()));
         exit;
     }
 
     public function customer()
     {
-        Auth::requireRole(array('customer'));
         $context = isset($_SESSION['table_context']) ? $_SESSION['table_context'] : null;
         $table = $context ? (new QrService())->validate($context['token']) : null;
         if ($table) {
@@ -235,7 +229,7 @@ class PageController
         $billing = new InvoiceService();
         $cash = $invoice['method'] === 'tien_mat';
         $bankApps = self::BANK_APPS;
-        $canRate = !$staff && Auth::hasRole('customer') && $invoice['trang_thai'] === 'paid';
+        $canRate = !$staff && $invoice['trang_thai'] === 'paid';
         $rating = null;
         if ($canRate) {
             $ratingQuery = $pdo->prepare('SELECT so_sao, nhan_xet FROM danh_gia_hoa_don WHERE hoa_don_id = ?');
@@ -250,7 +244,6 @@ class PageController
 
     public function rateInvoice(\App\Core\Request $request)
     {
-        Auth::requireRole('customer');
         $id = filter_var($request->input('id'), FILTER_VALIDATE_INT);
         if (!$request->validateCsrf()) {
             http_response_code(419);
@@ -279,10 +272,10 @@ class PageController
             if ($validComment) flash('review_comment_' . $id, $comment);
         } else {
             $comment = trim(str_replace("\r\n", "\n", $comment));
-            $pdo->prepare("INSERT INTO danh_gia_hoa_don (hoa_don_id, user_id, so_sao, nhan_xet)
-                SELECT id, ?, ?, ? FROM hoa_don WHERE id = ? AND trang_thai = 'paid'
+            $pdo->prepare("INSERT INTO danh_gia_hoa_don (hoa_don_id, so_sao, nhan_xet)
+                SELECT id, ?, ? FROM hoa_don WHERE id = ? AND trang_thai = 'paid'
                 ON DUPLICATE KEY UPDATE so_sao = danh_gia_hoa_don.so_sao")
-                ->execute(array(Auth::id(), (int) $stars, $comment === '' ? null : $comment, $id));
+                ->execute(array((int) $stars, $comment === '' ? null : $comment, $id));
         }
         header('Location: ' . url('invoice?id=' . $id . ($request->input('embedded') === '1' ? '&embedded=1' : '') . '#payment-feedback'), true, 303);
     }
@@ -413,10 +406,10 @@ class PageController
         $context = isset($_SESSION['table_context']) ? $_SESSION['table_context'] : null;
         $table = $context ? (new QrService())->validate($context['token']) : null;
         if (!$table) {
-            header('Location: ' . url('menu'));
+            header('Location: ' . url('customer'));
             exit;
         }
-        View::render('menu/cart', array('title' => 'Giỏ hàng', 'table' => $table, 'canUsePromotion' => Auth::hasRole('customer'), 'signedIn' => Auth::check()), 'layouts/customer');
+        View::render('menu/cart', array('title' => 'Giỏ hàng', 'table' => $table), 'layouts/customer');
     }
 
     public function kitchen()

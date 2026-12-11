@@ -1,15 +1,7 @@
 <header class="customer-header">
     <a class="brand brand-dark" href="<?= url('menu?token=' . rawurlencode($_SESSION['table_context']['token'])) ?>"><span class="brand-mark">T</span><span>TableTap</span></a>
     <div class="table-chip"><span class="live-dot"></span><div><small>Bạn đang ngồi tại</small><strong><?= e($table['ten_ban']) ?></strong></div></div>
-    <div class="customer-header-actions">
-        <a class="cart-button" href="<?= url('cart') ?>" aria-label="Mở giỏ hàng"><i data-lucide="shopping-bag"></i><span data-cart-count>0</span></a>
-        <?php if (\App\Core\Auth::hasRole('customer')): ?>
-            <form method="post" action="<?= e(url('logout')) ?>">
-                <input type="hidden" name="_csrf" value="<?= e(csrf_token()) ?>">
-                <button class="icon-button" type="submit" aria-label="Đăng xuất" title="Đăng xuất"><i data-lucide="log-out"></i></button>
-            </form>
-        <?php endif; ?>
-    </div>
+    <a class="cart-button" href="<?= url('cart') ?>" aria-label="Mở giỏ hàng"><i data-lucide="shopping-bag"></i><span data-cart-count>0</span></a>
 </header>
 <main class="customer-main dine-menu">
     <section class="menu-intro"><div><span class="dine-table-label"><i data-lucide="map-pin"></i><?= e($table['ten_ban']) ?></span><h1>Thực đơn tại bàn</h1></div><div class="menu-intro-actions"><button class="button button-secondary" type="button" data-table-request="goi_nhan_vien"><i data-lucide="bell"></i>Gọi nhân viên</button><a class="button button-primary menu-checkout" href="<?= e(url('table-payment')) ?>">Hóa đơn</a></div></section>

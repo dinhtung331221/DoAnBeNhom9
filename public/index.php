@@ -30,7 +30,6 @@ $routes = array(
     'GET' => array(
         '' => array($pages, 'home'),
         'login' => array($auth, 'loginForm'),
-        'register' => array($auth, 'registerForm'),
         'customer' => array($pages, 'customer'),
         'dashboard' => array($pages, 'dashboard'),
         'table-payment' => array($pages, 'paymentHistory'),
@@ -53,7 +52,6 @@ $routes = array(
         'table-payment/method' => array($pages, 'changePaymentMethod'),
         'payments/record' => array($pages, 'recordCollection'),
         'login' => array($auth, 'login'),
-        'register' => array($auth, 'register'),
         'logout' => array($auth, 'logout'),
     ),
 );

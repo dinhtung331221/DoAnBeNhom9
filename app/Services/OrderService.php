@@ -19,8 +19,8 @@ class OrderService
 
     public function createOrder($table, $items, $note = '', $paymentMethod = null, $promotionCode = '', $expectedTotal = null)
     {
-        if ($promotionCode !== '' && (!$paymentMethod || !Auth::hasRole('customer'))) {
-            throw new RuntimeException('Hãy đăng nhập tài khoản khách và chọn phương thức thanh toán để dùng mã giảm giá.');
+        if ($promotionCode !== '' && $paymentMethod === null) {
+            throw new RuntimeException('Hãy chọn phương thức thanh toán để dùng mã giảm giá.');
         }
         if ($paymentMethod !== null && !in_array($paymentMethod, array('tien_mat', 'chuyen_khoan'), true)) {
             throw new RuntimeException('Phương thức thanh toán không hợp lệ.');
@@ -123,9 +123,6 @@ class OrderService
 
     public function previewDiscount($table, $items, $code)
     {
-        if (!Auth::hasRole('customer')) {
-            throw new RuntimeException('Hãy đăng nhập tài khoản khách để sử dụng mã giảm giá.');
-        }
         $pdo = Database::connection();
         list($cart, $subtotal) = $this->priceCart($pdo, $items);
         $quantity = array_sum(array_column($cart, 'so_luong'));
@@ -145,9 +142,9 @@ class OrderService
         }
         $promotions = new PromotionService();
         if ($code === '') {
-            return array('offers' => $promotions->eligible($pdo, $subtotal, $quantity, Auth::id()));
+            return array('offers' => $promotions->eligible($pdo, $subtotal, $quantity));
         }
-        $quote = $promotions->prepare($pdo, $code, $subtotal, $quantity, Auth::id());
+        $quote = $promotions->prepare($pdo, $code, $subtotal, $quantity);
         return array('code' => $quote['promotion']['ma_code'], 'subtotal' => $subtotal, 'discount' => $quote['discount'], 'total' => $quote['total']);
     }
 

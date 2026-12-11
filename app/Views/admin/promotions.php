@@ -27,7 +27,7 @@ $limit = static function ($value) { return $value === null ? 'Không giới hạ
                             <small class="block-muted"><?= e(substr($promotion['gio_bat_dau'], 0, 5) . ' – ' . substr($promotion['gio_ket_thuc'], 0, 5)) ?><?= $promotion['gio_bat_dau'] > $promotion['gio_ket_thuc'] ? ' ngày hôm sau' : ' mỗi ngày' ?></small>
                         <?php else: ?><small class="block-muted">Cả ngày</small><?php endif; ?>
                     </td>
-                    <td><strong><?= (int) $promotion['da_su_dung'] ?> / <?= e($limit($promotion['so_lan_su_dung'])) ?></strong><small class="block-muted"><?= e($limit($promotion['gioi_han_moi_khach'])) ?><?= $promotion['gioi_han_moi_khach'] === null ? ' theo khách' : ' lượt / khách' ?></small></td>
+                    <td><strong><?= (int) $promotion['da_su_dung'] ?> / <?= e($limit($promotion['so_lan_su_dung'])) ?></strong></td>
                     <td><span class="pill <?= $promotion['availability'] === null ? 'pill-active' : 'pill-inactive' ?>"><?= e($promotion['availability'] ?? 'Đang áp dụng') ?></span></td>
                     <td><button class="button button-secondary button-small" type="button" data-edit-promotion="<?= e(json_encode($promotion, JSON_UNESCAPED_UNICODE)) ?>" aria-label="<?= e('Sửa mã ' . $promotion['ma_code']) ?>">Sửa</button></td>
                 </tr>
@@ -58,7 +58,6 @@ $limit = static function ($value) { return $value === null ? 'Không giới hạ
         </fieldset>
         <div class="form-grid">
             <label class="field"><span>Tổng lượt</span><input name="so_lan_su_dung" type="number" min="1" max="2147483647" step="1" placeholder="Không giới hạn"></label>
-            <label class="field"><span>Lượt mỗi tài khoản khách</span><input name="gioi_han_moi_khach" type="number" min="1" max="2147483647" step="1" placeholder="Không giới hạn"></label>
             <label class="field"><span>Số ly/món tối thiểu</span><input name="so_luong_toi_thieu" type="number" min="0" max="2147483647" step="1" placeholder="Ví dụ 2"></label>
             <label class="field"><span>Giá trị đơn tối thiểu (đ)</span><input name="don_toi_thieu" type="number" min="0" max="999999999999" step="1" placeholder="Không bắt buộc"></label>
             <label class="field" data-promotion-cap><span>Mức giảm tối đa (đ)</span><input name="gia_tri_toi_da" type="number" min="1" max="999999999999" step="1" placeholder="Không bắt buộc"></label>

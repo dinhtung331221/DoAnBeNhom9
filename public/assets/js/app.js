@@ -129,7 +129,7 @@
         var data = JSON.parse(button.dataset.editPromotion);
         promotionForm.reset();
         ['id', 'ma_code', 'ten_khuyen_mai', 'loai_khuyen_mai', 'gia_tri', 'gia_tri_toi_da', 'don_toi_thieu',
-          'so_lan_su_dung', 'gioi_han_moi_khach', 'so_luong_toi_thieu'].forEach(function (name) {
+          'so_lan_su_dung', 'so_luong_toi_thieu'].forEach(function (name) {
           promotionForm.elements[name].value = data[name] === null ? '' : data[name];
         });
         if (typeField.value === 'so_tien') valueField.value = Math.round(Number(data.gia_tri));

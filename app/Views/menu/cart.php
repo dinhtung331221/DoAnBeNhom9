@@ -14,25 +14,12 @@
     </section>
     <aside class="cart-summary" id="cartSummary">
         <h2>Thanh toán tại bàn</h2>
-        <?php if ($canUsePromotion): ?>
-            <button class="order-offer-entry" id="openCheckoutOffers" type="button" disabled>
-                <span class="order-entry-icon"><i data-lucide="ticket"></i></span>
-                <span><strong>Ưu đãi và mã giảm giá</strong><small data-promotion-summary>Chọn ưu đãi hoặc nhập mã</small></span>
-                <i data-lucide="chevron-right"></i>
-            </button>
-            <p class="order-cart-feedback" data-cart-promotion-error role="status" hidden></p>
-        <?php elseif (!$signedIn): ?>
-            <a class="order-offer-entry" href="<?= e(url('login?continue=cart')) ?>">
-                <span class="order-entry-icon"><i data-lucide="ticket"></i></span>
-                <span><strong>Ưu đãi và mã giảm giá</strong><small>Đăng nhập tài khoản khách để dùng mã</small></span>
-                <i data-lucide="chevron-right"></i>
-            </a>
-        <?php else: ?>
-            <div class="order-offer-entry">
-                <span class="order-entry-icon"><i data-lucide="ticket"></i></span>
-                <span><strong>Ưu đãi và mã giảm giá</strong><small>Dùng tài khoản khách ở cửa sổ riêng tư để áp mã.</small></span>
-            </div>
-        <?php endif; ?>
+        <button class="order-offer-entry" id="openCheckoutOffers" type="button" disabled>
+            <span class="order-entry-icon"><i data-lucide="ticket"></i></span>
+            <span><strong>Ưu đãi và mã giảm giá</strong><small data-promotion-summary>Chọn ưu đãi hoặc nhập mã</small></span>
+            <i data-lucide="chevron-right"></i>
+        </button>
+        <p class="order-cart-feedback" data-cart-promotion-error role="status" hidden></p>
         <div class="price-summary order-totals" aria-live="polite">
             <div><span>Tạm tính</span><strong data-checkout-subtotal>0đ</strong></div>
             <div><span>Giảm giá</span><strong data-checkout-discount>0đ</strong></div>
@@ -41,7 +28,6 @@
         <button class="button button-primary button-block button-large" type="button" id="openCheckout" disabled>Thanh toán<i data-lucide="arrow-right"></i></button>
     </aside>
 </main>
-<?php if ($canUsePromotion): ?>
 <dialog class="modal order-dialog" id="offersDialog" aria-labelledby="offersTitle">
     <section class="modal-form">
         <header class="order-dialog-heading"><h2 id="offersTitle">Ưu đãi</h2><button class="icon-button" type="button" data-close-modal aria-label="Đóng ưu đãi"><i data-lucide="x"></i></button></header>
@@ -61,7 +47,6 @@
         </footer>
     </section>
 </dialog>
-<?php endif; ?>
 <dialog class="modal order-dialog" id="cartCheckout" aria-labelledby="cartCheckoutTitle">
     <form method="dialog" class="modal-form" id="cartCheckoutForm">
         <header class="order-dialog-heading"><h2 id="cartCheckoutTitle">Phương thức thanh toán</h2><button class="icon-button" type="button" data-close-modal aria-label="Quay lại giỏ hàng"><i data-lucide="x"></i></button></header>

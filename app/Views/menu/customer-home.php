@@ -1,10 +1,7 @@
 <header class="customer-header customer-header-landing">
     <a class="brand brand-dark" href="<?= url('customer') ?>"><span class="brand-mark">T</span><span>TableTap</span></a>
     <div class="landing-header-copy"><span>QR TABLE ORDERING</span><strong>Đặt món tại bàn</strong></div>
-    <form action="<?= url('logout') ?>" method="post" class="landing-logout">
-        <input type="hidden" name="_csrf" value="<?= e(csrf_token()) ?>">
-        <button class="icon-button" title="Đăng xuất" aria-label="Đăng xuất"><i data-lucide="log-out"></i></button>
-    </form>
+    <a class="button button-secondary staff-entry" href="<?= e(url('login')) ?>">Nhân viên</a>
 </header>
 <main class="customer-landing">
     <section class="landing-copy">

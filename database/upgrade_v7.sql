@@ -37,6 +37,7 @@ CREATE TABLE IF NOT EXISTS danh_gia_hoa_don (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 ALTER TABLE danh_gia_hoa_don
+    MODIFY COLUMN user_id INT DEFAULT NULL,
     ADD COLUMN IF NOT EXISTS nhan_xet VARCHAR(500) DEFAULT NULL AFTER so_sao;
 
 -- Promotion eligibility and invoice rule snapshots.
