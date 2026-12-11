@@ -33,6 +33,17 @@ class PageController
         View::render('menu/customer-home', array('title' => 'Khách hàng', 'table' => $table), 'layouts/customer');
     }
 
+    public function exitMenu(\App\Core\Request $request)
+    {
+        if (!$request->validateCsrf()) {
+            http_response_code(419);
+            return;
+        }
+
+        unset($_SESSION['table_context']);
+        header('Location: ' . url('customer'), true, 303);
+    }
+
     public function dashboard()
     {
         Auth::requireRole(array('admin', 'manager', 'cashier', 'waiter'));

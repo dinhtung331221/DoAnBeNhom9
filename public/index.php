@@ -47,6 +47,7 @@ $routes = array(
         'kitchen' => array($pages, 'kitchen'),
     ),
     'POST' => array(
+        'menu/exit' => array($pages, 'exitMenu'),
         'cashier/shifts' => array(new ShiftController(), 'save'),
         'invoice/rating' => array($pages, 'rateInvoice'),
         'table-payment/method' => array($pages, 'changePaymentMethod'),

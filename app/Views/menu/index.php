@@ -4,7 +4,20 @@
     <a class="cart-button" href="<?= url('cart') ?>" aria-label="Mở giỏ hàng"><i data-lucide="shopping-bag"></i><span data-cart-count>0</span></a>
 </header>
 <main class="customer-main dine-menu">
-    <section class="menu-intro"><div><span class="dine-table-label"><i data-lucide="map-pin"></i><?= e($table['ten_ban']) ?></span><h1>Thực đơn tại bàn</h1></div><div class="menu-intro-actions"><button class="button button-secondary" type="button" data-table-request="goi_nhan_vien"><i data-lucide="bell"></i>Gọi nhân viên</button><a class="button button-primary menu-checkout" href="<?= e(url('table-payment')) ?>">Hóa đơn</a></div></section>
+    <section class="menu-intro">
+        <div>
+            <span class="dine-table-label"><i data-lucide="map-pin"></i><?= e($table['ten_ban']) ?></span>
+            <h1>Thực đơn tại bàn</h1>
+        </div>
+        <div class="menu-intro-actions">
+            <form action="<?= e(url('menu/exit')) ?>" method="post">
+                <input type="hidden" name="_csrf" value="<?= e(csrf_token()) ?>">
+                <button class="button button-secondary" type="submit"><i data-lucide="arrow-left"></i>Thoát mã QR</button>
+            </form>
+            <button class="button button-secondary" type="button" data-table-request="goi_nhan_vien"><i data-lucide="bell"></i>Gọi nhân viên</button>
+            <a class="button button-primary menu-checkout" href="<?= e(url('table-payment')) ?>">Hóa đơn</a>
+        </div>
+    </section>
     <div class="category-tabs" role="tablist"><button class="category-tab is-active" data-category="all">Tất cả</button><?php foreach ($categories as $category): ?><button class="category-tab" data-category="<?= (int) $category['id'] ?>"><?= e($category['ten_danh_muc']) ?></button><?php endforeach; ?></div>
     <section class="menu-grid" id="menuGrid">
     <?php foreach ($products as $product): ?>

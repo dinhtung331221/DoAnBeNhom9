@@ -109,7 +109,7 @@
   .dine-cart .cart-row h2 { font-size: 14px; }
   .customer-shell:has(.dine-cart) .toast-region { bottom: min(240px, 36vh); }
   .dine-menu .menu-grid { grid-template-columns: minmax(0, 1fr); gap: 8px; }
-  .dine-menu .menu-item { display: grid; grid-template-columns: 94px minmax(0,1fr); }
+  .dine-menu .menu-item:not([hidden]) { display: grid; grid-template-columns: 94px minmax(0,1fr); }
   .dine-menu .menu-item-image { aspect-ratio: auto; min-height: 90px; }
   .dine-menu .menu-item-image img { position: absolute; height: 100%; }
   .dine-menu .menu-item-image > span { display: none; }
